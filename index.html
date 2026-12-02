@@ -624,7 +624,8 @@ body.dark #import-box>div button:not([onclick^="document"]){background:#2a2a25!i
 #hlpill.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 body.dark #hlpill{background:#23231f;color:#e8e4df}
 #hlpill .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#hlpill button{border:0;background:rgba(128,128,128,.18);color:inherit;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1}
+#hlpill button{border:0;background:rgba(128,128,128,.18);color:inherit;width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#hlpill button svg{display:block}
 #wrap svg g[data-bid],#wrap svg g[data-y]{transition:opacity .25s}
 
 #morebtn{display:none!important}
@@ -683,7 +684,7 @@ body.dark #sidebar #logout-btn,body.dark #sidebar #logout-btn .sb-icon{color:#f0
 .nt.in{opacity:1;transform:none}
 .nt.err{border-left-color:#f87171}.nt.ok{border-left-color:#4ade80}
 .nt .nt-m{flex:1;min-width:0;overflow-wrap:anywhere}
-.nt button{flex:none;border:0;background:transparent;color:#bbb;font-size:15px;line-height:1;width:24px;height:24px;border-radius:6px;cursor:pointer;padding:0}
+.nt button{flex:none;border:0;background:transparent;color:#bbb;width:24px;height:24px;border-radius:6px;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .nt button:hover{background:rgba(255,255,255,.12);color:#fff}
 @media(max-width:520px){#notices{bottom:16px}}
 /* Atalhos */
@@ -1753,7 +1754,7 @@ document.addEventListener('click',function(e){var m=document.getElementById('mor
     if(!kind)kind=/^(erro|não foi possível|sem internet|aguarde|digite|preencha|dê um nome|já existe|ano já|abra ou|os filtros|esta versão)/i.test(msg)?'err':'';
     var n=document.createElement('div'); n.className='nt'+(kind?' '+kind:''); n.setAttribute('role',kind==='err'?'alert':'status');
     var m=document.createElement('div'); m.className='nt-m'; m.textContent=msg; n.appendChild(m);
-    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Fechar aviso'); x.textContent='✕'; n.appendChild(x);
+    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Fechar aviso'); x.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'; n.appendChild(x);
     var gone=false, close=function(){ if(gone)return; gone=true; n.classList.remove('in'); setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n);},300); };
     x.addEventListener('click',close);
     while(host.children.length>=3)host.removeChild(host.firstChild);
@@ -1802,8 +1803,14 @@ function _brHLApply(){
   var svg=document.querySelector('#wrap svg'); if(!svg)return;
   var b=null;
   if(_hlId!==null){ for(var i=0;i<brackets.length;i++){ if(brackets[i].id===_hlId){b=brackets[i];break;} } if(!b)_hlId=null; }
-  var gs2=svg.querySelectorAll('g[data-bid]');
-  for(var i=0;i<gs2.length;i++){ var g=gs2[i]; g.style.opacity=(b&&g.getAttribute('data-bid')!==b.id)?'0.16':''; _brHLPath(g); }
+  var gs2=svg.querySelectorAll('g[data-bid]'), ha=b?Math.min(b.from,b.to):0, hz=b?Math.max(b.from,b.to):0, byId={};
+  if(b)for(var q=0;q<brackets.length;q++)byId[brackets[q].id]=brackets[q];
+  for(var i=0;i<gs2.length;i++){
+    var g=gs2[i], gid=g.getAttribute('data-bid'), o=byId[gid];
+    // faz parte da chave: ela mesma e as outras chaves que começam e terminam dentro do período dela
+    var part=!b||gid===b.id||(o&&Math.min(o.from,o.to)>=ha&&Math.max(o.from,o.to)<=hz);
+    g.style.opacity=part?'':'0.16'; _brHLPath(g);
+  }
   var ms=svg.querySelectorAll('g[data-y]');
   for(var j=0;j<ms.length;j++){ var y=+ms[j].getAttribute('data-y'); ms[j].style.opacity=(b&&!(y>=Math.min(b.from,b.to)&&y<=Math.max(b.from,b.to)))?'0.2':''; }
   var pill=document.getElementById('hlpill');
@@ -1811,7 +1818,7 @@ function _brHLApply(){
   if(!pill){
     pill=document.createElement('div'); pill.id='hlpill'; pill.setAttribute('role','status');
     var t=document.createElement('span'); t.className='t'; pill.appendChild(t);
-    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Limpar destaque'); x.textContent='✕'; x.addEventListener('click',function(){_brHL(null);}); pill.appendChild(x);
+    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Limpar destaque'); x.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'; x.addEventListener('click',function(){_brHL(null);}); pill.appendChild(x);
     document.body.appendChild(pill);
   }
   pill.querySelector('.t').textContent='Em destaque: '+b.label;
@@ -5327,64 +5334,75 @@ document.addEventListener('click',function(e){ if(!document.getElementById('pj-m
 document.addEventListener('keydown',function(e){ if(e.key==='Escape')closeProjMenu(); });
 
 // ── Fusão de linhas do tempo ──
-// Junta várias linhas do tempo em uma nova: eventos agrupados por ano (ordenados), chaves redistribuídas em faixas livres,
-// filtros de mesmo nome unificados. Não altera as entradas. Itens repetidos entre projetos (mesmo ano e título) viram um só.
-function mergeTimelines(parts){
-  var out={marks:[],brackets:[],filters:[]}, st={dupEv:0,dupBr:0};
-  var usedId={}, fIds={}, byYear={}, evIdx={}, brIdx={};
+// O primeiro projeto (o que foi aberto no menu "Fundir") é a BASE e fica exatamente como está: alturas das chaves,
+// cores, descrições, filtros, ordem. Dos demais projetos entra apenas o que a base ainda não tem: anos, eventos e chaves.
+// Itens que já existem (mesmo ano e título; mesma chave com mesmo período e nome) são ignorados, sem alterar nada na base.
+// Os itens que entram vêm como estavam no projeto de origem (cor, descrição, altura/faixa, lado). Um filtro só é criado
+// na base se algum item acrescentado precisar dele (filtros de mesmo nome usam o que a base já tem).
+function mergeTimelines(parts,opts){
+  opts=opts||{};
+  var st={dupEv:0,dupBr:0,addEv:0,addBr:0,addYr:0,addFlt:0,moved:0};
   function clone(o){return JSON.parse(JSON.stringify(o));}
-  function newId(map){var i; do{i=uid();}while(map[i]); return i;}
   function trimN(s){return _nz(s).replace(/\s+/g,' ').trim();}
-  function mapFlt(arr,fmap){var r=[]; (arr||[]).forEach(function(f){var t=fmap[f]; if(t&&r.indexOf(t)<0)r.push(t);}); return r;}
-  function unionFlt(it,fl){ if(!fl||!fl.length)return; var c=(it.flt||[]).slice(); fl.forEach(function(f){if(c.indexOf(f)<0)c.push(f);}); if(c.length)it.flt=c; }
-  function laneFree(nb,ln){
-    var a=Math.min(nb.from,nb.to), b=Math.max(nb.from,nb.to);
-    for(var k=0;k<out.brackets.length;k++){var ob=out.brackets[k];
-      if(ob.side===nb.side&&ob.lane===ln&&Math.min(ob.from,ob.to)<=b&&a<=Math.max(ob.from,ob.to))return false;}
-    return true;
-  }
-  parts.forEach(function(p,pi){
-    var fmap={};
-    (p.filters||[]).forEach(function(f){
-      if(!f||!f.id||!f.name)return;
-      var ex=null; for(var k=0;k<out.filters.length;k++){if(trimN(out.filters[k].name)===trimN(f.name)){ex=out.filters[k];break;}}
-      if(ex){fmap[f.id]=ex.id;return;}
-      var nf=clone(f); if(fIds[nf.id])nf.id=newId(fIds);
-      fIds[nf.id]=1; out.filters.push(nf); fmap[f.id]=nf.id;
-    });
+  var base=parts[0]||{};
+  var out={marks:clone(base.marks||[]), brackets:clone(base.brackets||[]), filters:clone(base.filters||[])};
+  var usedId={}, fIds={}, byYear={}, evKey={}, brKey={};
+  function newId(map){var i; do{i=uid();}while(map[i]); return i;}
+  out.filters.forEach(function(f){if(f&&f.id)fIds[f.id]=1;});
+  out.marks.forEach(function(m){ if(!m)return; if(typeof m.year==='number'&&!byYear[m.year])byYear[m.year]=m;
+    (m.events||[]).forEach(function(e){ if(!e)return; if(e.id)usedId[e.id]=1; var tn=trimN(e.text); if(tn&&tn!=='novo evento')evKey[m.year+'|'+tn]=1; }); });
+  function brK(b){return b.from+'|'+b.to+'|'+trimN(b.label);}
+  out.brackets.forEach(function(b){ if(!b)return; if(b.id)usedId[b.id]=1; brKey[brK(b)]=1; });
+  parts.slice(1).forEach(function(p){
+    var fcache={};
+    function mapF(fid){
+      if(fid in fcache)return fcache[fid];
+      var f=null; (p.filters||[]).forEach(function(x){if(x&&x.id===fid)f=x;});
+      if(!f||!f.name)return (fcache[fid]=null);
+      var ex=null; out.filters.forEach(function(o){if(!ex&&trimN(o.name)===trimN(f.name))ex=o;});
+      if(ex)return (fcache[fid]=ex.id);
+      var nf=clone(f); if(fIds[nf.id])nf.id=newId(fIds); fIds[nf.id]=1; out.filters.push(nf); st.addFlt++;
+      return (fcache[fid]=nf.id);
+    }
+    function mapFlt(arr){var r=[]; (arr||[]).forEach(function(f){var t=mapF(f); if(t&&r.indexOf(t)<0)r.push(t);}); return r;}
     (p.marks||[]).forEach(function(m){
       if(!m||typeof m.year!=='number'||isNaN(m.year))return;
       var mk=byYear[m.year];
-      if(!mk){mk=clone(m); mk.events=[]; byYear[m.year]=mk; out.marks.push(mk);}
+      var fresh=[];
       (m.events||[]).forEach(function(ev){
         if(!ev)return;
-        var tn=trimN(ev.text), key=m.year+'|'+tn, fl=mapFlt(ev.flt,fmap);
-        var ex=(tn&&tn!=='novo evento')?evIdx[key]:null;
-        if(ex&&ex.pi!==pi){ unionFlt(ex.ev,fl); if(!ex.ev.desc&&ev.desc){ex.ev.desc=ev.desc; if(ev.descH!=null)ex.ev.descH=ev.descH;} if(!ex.ev.lug&&ev.lug)ex.ev.lug=JSON.parse(JSON.stringify(ev.lug)); st.dupEv++; return; }
-        var ne=clone(ev); if(fl.length)ne.flt=fl; else delete ne.flt;
+        var tn=trimN(ev.text), key=m.year+'|'+tn;
+        if(tn&&tn!=='novo evento'&&evKey[key]){st.dupEv++; return;}
+        fresh.push(ev);
+      });
+      if(!mk){mk=clone(m); mk.events=[]; byYear[m.year]=mk; out.marks.push(mk); st.addYr++;}
+      if(!mk.events)mk.events=[];
+      fresh.forEach(function(ev){
+        var ne=clone(ev), fl=mapFlt(ev.flt); if(fl.length)ne.flt=fl; else delete ne.flt;
         if(!ne.id||usedId[ne.id])ne.id=newId(usedId);
-        usedId[ne.id]=1; mk.events.push(ne);
-        if(!evIdx[key])evIdx[key]={ev:ne,pi:pi};
+        usedId[ne.id]=1; mk.events.push(ne); st.addEv++;
+        var tn=trimN(ne.text); if(tn&&tn!=='novo evento')evKey[m.year+'|'+tn]=1;
       });
     });
-    var brs=(p.brackets||[]).filter(function(b){return b&&typeof b.from==='number'&&typeof b.to==='number';});
-    if(pi>0)brs=brs.slice().sort(function(a,b){return (a.lane||0)-(b.lane||0)||a.from-b.from;});
-    brs.forEach(function(b){
-      var fl=mapFlt(b.flt,fmap), key=(b.side||'top')+'|'+b.from+'|'+b.to+'|'+trimN(b.label);
-      var ex=brIdx[key];
-      if(ex&&ex.pi!==pi){ unionFlt(ex.br,fl); if(!ex.br.desc&&b.desc)ex.br.desc=b.desc; st.dupBr++; return; }
-      var nb=clone(b); if(fl.length)nb.flt=fl; else delete nb.flt;
+    (p.brackets||[]).forEach(function(b){
+      if(!b||typeof b.from!=='number'||typeof b.to!=='number')return;
+      var key=brK(b);
+      if(brKey[key]){st.dupBr++; return;}
+      var nb=clone(b), fl=mapFlt(b.flt); if(fl.length)nb.flt=fl; else delete nb.flt;
       if(!nb.side)nb.side='top';
-      if(!nb.id||usedId[nb.id])nb.id=newId(usedId);
-      usedId[nb.id]=1;
-      if(pi>0){var ln=Math.max(0,parseInt(nb.lane,10)||0); while(!laneFree(nb,ln))ln++; nb.lane=ln;}
-      out.brackets.push(nb);
-      if(!brIdx[key])brIdx[key]={br:nb,pi:pi};
+      if(!nb.id||usedId[nb.id])nb.id=newId(usedId);   // faixa (altura) e demais propriedades ficam como estavam
+      if(opts.avoid){   // opcional: se duas chaves caem na mesma altura e período, a que entra sobe até a primeira faixa livre
+        var ln=Math.max(0,parseInt(nb.lane,10)||0), a=Math.min(nb.from,nb.to), z=Math.max(nb.from,nb.to);
+        var free=function(l){return !out.brackets.some(function(o){return o.side===nb.side&&(o.lane||0)===l&&Math.min(o.from,o.to)<=z&&a<=Math.max(o.from,o.to);});};
+        var g=0; while(!free(ln)&&g++<40)ln++;
+        if(ln!==(nb.lane||0)){nb.lane=ln; st.moved++;}
+      }
+      usedId[nb.id]=1; out.brackets.push(nb); brKey[key]=1; st.addBr++;
     });
   });
   out.marks.sort(function(a,b){return a.year-b.year;});
-  var nEv=0; out.marks.forEach(function(m){nEv+=m.events.length;});
-  out.stats={events:nEv,brackets:out.brackets.length,filters:out.filters.length,dupEv:st.dupEv,dupBr:st.dupBr};
+  var nEv=0; out.marks.forEach(function(m){nEv+=(m.events||[]).length;});
+  out.stats={events:nEv,brackets:out.brackets.length,filters:out.filters.length,dupEv:st.dupEv,dupBr:st.dupBr,addEv:st.addEv,addBr:st.addBr,addYr:st.addYr,addFlt:st.addFlt,moved:st.moved};
   return out;
 }
 var _mg=null;
@@ -5401,7 +5419,7 @@ function showMergeView(baseId){
   box.appendChild(el('div','mg-title','Fundir linhas do tempo'));
   var sub=el('div','mg-sub'); sub.appendChild(document.createTextNode('Escolha com quais projetos fundir '));
   var bn=document.createElement('b'); bn.textContent='“'+base.name+'”'; sub.appendChild(bn);
-  sub.appendChild(document.createTextNode('. Eventos e chaves ficam juntos e ordenados por ano, e filtros com o mesmo nome viram um só. Os originais não são alterados.'));
+  sub.appendChild(document.createTextNode('. Só entra o que ele ainda não tem (anos, eventos e chaves dos outros projetos); nada do que já está nele muda: alturas, cores, descrições e filtros. Os originais não são alterados.'));
   box.appendChild(sub);
   var list=el('div','mg-list');
   var r0=el('label','mg-row base'); var c0=document.createElement('input'); c0.type='checkbox'; c0.checked=true; c0.disabled=true; r0.appendChild(c0);
@@ -5422,6 +5440,8 @@ function showMergeView(baseId){
   var sum=el('div','mg-sum'); sum.id='mg-sum'; box.appendChild(sum);
   var dl=el('label','mg-del'); var dc=document.createElement('input'); dc.type='checkbox'; dc.id='mg-del'; dl.appendChild(dc);
   dl.appendChild(el('span',null,'Excluir os projetos originais depois de fundir (não dá para desfazer)')); box.appendChild(dl);
+  var al=el('label','mg-del'); var ac=document.createElement('input'); ac.type='checkbox'; ac.id='mg-avoid'; ac.onchange=_mergeRefresh; al.appendChild(ac);
+  al.appendChild(el('span',null,'Evitar chaves sobrepostas (sobe a altura só das chaves novas que cairiam em cima de outra)')); box.appendChild(al);
   var st=el('div','mg-st'); st.id='mg-st'; box.appendChild(st);
   var bt=el('div','mg-btns');
   var bb=el('button',null,'Voltar'); bb.type='button'; bb.onclick=closeMergeView;
@@ -5507,26 +5527,29 @@ function _verRestore(id,v,btn){
   }).catch(function(e){ if(_vh){_vh.busy=false; btn.disabled=false;} alert('Não foi possível restaurar agora. Nada foi alterado.'); });
 }
 
+function _mergeOpts(){var a=document.getElementById('mg-avoid'); return {avoid:!!(a&&a.checked)};}
 function _mergeIds(){return _mg?[_mg.base].concat(Object.keys(_mg.sel)):[];}
 function _mergeParts(ids){return ids.map(_mergeSource).filter(Boolean).map(function(p){return {name:p.name,marks:p.marks,brackets:p.brackets,filters:p.filters};});}
 function _mergeRefresh(){
   if(!_mg)return;
   var ids=_mergeIds(), parts=_mergeParts(ids);
   var ni=document.getElementById('mg-name'), sum=document.getElementById('mg-sum'), go=document.getElementById('mg-go');
-  if(!_mg.nameEdited)ni.value=parts.map(function(p){return p.name;}).join(' + ').slice(0,120);
+  if(!_mg.nameEdited)ni.value=(((parts[0]&&parts[0].name)||'Linha do tempo')+' (fundida)').slice(0,120);
   go.disabled=ids.length<2||_mg.busy;
   if(ids.length<2){sum.textContent='Marque pelo menos um projeto para fundir.'; return;}
-  var s=mergeTimelines(parts).stats;
-  var t='Resultado: '+s.events+' eventos · '+s.brackets+' chaves · '+s.filters+' filtros';
-  if(s.dupEv||s.dupBr)t+='. Repetidos entre os projetos foram unificados ('+s.dupEv+' eventos, '+s.dupBr+' chaves).';
+  var s=mergeTimelines(parts,_mergeOpts()).stats;
+  var add=[]; if(s.addYr)add.push(s.addYr+(s.addYr===1?' ano':' anos')); if(s.addEv)add.push(s.addEv+(s.addEv===1?' evento':' eventos')); if(s.addBr)add.push(s.addBr+(s.addBr===1?' chave':' chaves')); if(s.addFlt)add.push(s.addFlt+(s.addFlt===1?' filtro':' filtros'));
+  var t=add.length?'Será acrescentado ao projeto base: '+add.join(', ')+'.':'Não há nada novo para acrescentar: tudo já existe no projeto base.';
+  t+=' O que já existe fica como está (alturas, cores, descrições e filtros do projeto base não mudam).';
+  if(s.dupEv||s.dupBr)t+=' Ignorados por já existirem: '+s.dupEv+' eventos, '+s.dupBr+' chaves.';
   sum.textContent=t;
 }
 function doMerge(){
   if(!_mg||_mg.busy||!_fbUser)return;
   var ids=_mergeIds(); if(ids.length<2)return;
   var parts=_mergeParts(ids); if(parts.length<2)return;
-  var res=mergeTimelines(parts);
-  var name=(document.getElementById('mg-name').value||'').trim().slice(0,120)||parts.map(function(p){return p.name;}).join(' + ').slice(0,120);
+  var res=mergeTimelines(parts,_mergeOpts());
+  var name=(document.getElementById('mg-name').value||'').trim().slice(0,120)||(((parts[0]&&parts[0].name)||'Linha do tempo')+' (fundida)').slice(0,120);
   var sM=JSON.stringify(res.marks), sB=JSON.stringify(res.brackets), sF=JSON.stringify(res.filters);
   var st=document.getElementById('mg-st'), go=document.getElementById('mg-go');
   if(sM.length+sB.length+sF.length>900000){st.style.color='#c0392b'; st.textContent='A fusão ficou grande demais para salvar em um único projeto. Tente fundir menos projetos.'; return;}
