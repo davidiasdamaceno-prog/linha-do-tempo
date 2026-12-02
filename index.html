@@ -1238,7 +1238,7 @@ function setFilterState(fid,st){
 }
 function visBrackets(){
   var hiding=false,k; for(k in viewOpts.hideTp){if(viewOpts.hideTp[k]){hiding=true;break;}}
-  var grav=brackets.some(function(b){return b.tp;});                          // modelos com tipo de chave: cada faixa desce até o lugar livre mais perto da linha
+  var _ntp=0; brackets.forEach(function(b){if(b.tp)_ntp++;}); var grav=_ntp*2>brackets.length;                          // modelos com tipo de chave: cada faixa desce até o lugar livre mais perto da linha
   var thin=(viewOpts.detail>1||grav)&&brackets.length>0;                            // detalhe menor encolhe a linha: os nomes das chaves podem passar a se encostar
   if(!isFiltering()&&!hiding&&!thin)return brackets;
   var vis=brackets.filter(function(b){return tpShown(b)&&(!isFiltering()||passF(b));});
@@ -5351,6 +5351,7 @@ function mergeTimelines(parts,opts){
   out.filters.forEach(function(f){if(f&&f.id)fIds[f.id]=1;});
   out.marks.forEach(function(m){ if(!m)return; if(typeof m.year==='number'&&!byYear[m.year])byYear[m.year]=m;
     (m.events||[]).forEach(function(e){ if(!e)return; if(e.id)usedId[e.id]=1; var tn=trimN(e.text); if(tn&&tn!=='novo evento')evKey[m.year+'|'+tn]=1; }); });
+  var baseTp=!out.brackets.length||out.brackets.filter(function(b){return b&&b.tp;}).length*2>out.brackets.length;
   function brK(b){return b.from+'|'+b.to+'|'+trimN(b.label);}
   out.brackets.forEach(function(b){ if(!b)return; if(b.id)usedId[b.id]=1; brKey[brK(b)]=1; });
   parts.slice(1).forEach(function(p){
@@ -5390,6 +5391,7 @@ function mergeTimelines(parts,opts){
       if(brKey[key]){st.dupBr++; return;}
       var nb=clone(b), fl=mapFlt(b.flt); if(fl.length)nb.flt=fl; else delete nb.flt;
       if(!nb.side)nb.side='top';
+      if(!baseTp)delete nb.tp;   // a linha de base não usa tipos: trazer o tipo ligaria o reempacotamento automático e reorganizaria as chaves dela
       if(!nb.id||usedId[nb.id])nb.id=newId(usedId);   // faixa (altura) e demais propriedades ficam como estavam
       if(opts.avoid){   // opcional: se duas chaves caem na mesma altura e período, a que entra sobe até a primeira faixa livre
         var ln=Math.max(0,parseInt(nb.lane,10)||0), a=Math.min(nb.from,nb.to), z=Math.max(nb.from,nb.to);
