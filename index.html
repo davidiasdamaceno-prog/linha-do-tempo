@@ -5419,7 +5419,7 @@ function showMergeView(baseId){
   box.appendChild(el('div','mg-title','Fundir linhas do tempo'));
   var sub=el('div','mg-sub'); sub.appendChild(document.createTextNode('Escolha com quais projetos fundir '));
   var bn=document.createElement('b'); bn.textContent='“'+base.name+'”'; sub.appendChild(bn);
-  sub.appendChild(document.createTextNode('. Só entra o que ele ainda não tem (anos, eventos e chaves dos outros projetos); nada do que já está nele muda: alturas, cores, descrições e filtros. Os originais não são alterados.'));
+  sub.appendChild(document.createTextNode('. Só entra o que ele ainda não tem (anos, eventos e chaves dos outros projetos); nada do que já está nele muda: alturas, cores, descrições e filtros. As chaves novas mantêm a altura de origem, e só sobem se cairiam em cima de outra. Os originais não são alterados.'));
   box.appendChild(sub);
   var list=el('div','mg-list');
   var r0=el('label','mg-row base'); var c0=document.createElement('input'); c0.type='checkbox'; c0.checked=true; c0.disabled=true; r0.appendChild(c0);
@@ -5440,8 +5440,6 @@ function showMergeView(baseId){
   var sum=el('div','mg-sum'); sum.id='mg-sum'; box.appendChild(sum);
   var dl=el('label','mg-del'); var dc=document.createElement('input'); dc.type='checkbox'; dc.id='mg-del'; dl.appendChild(dc);
   dl.appendChild(el('span',null,'Excluir os projetos originais depois de fundir (não dá para desfazer)')); box.appendChild(dl);
-  var al=el('label','mg-del'); var ac=document.createElement('input'); ac.type='checkbox'; ac.id='mg-avoid'; ac.onchange=_mergeRefresh; al.appendChild(ac);
-  al.appendChild(el('span',null,'Evitar chaves sobrepostas (sobe a altura só das chaves novas que cairiam em cima de outra)')); box.appendChild(al);
   var st=el('div','mg-st'); st.id='mg-st'; box.appendChild(st);
   var bt=el('div','mg-btns');
   var bb=el('button',null,'Voltar'); bb.type='button'; bb.onclick=closeMergeView;
@@ -5527,7 +5525,7 @@ function _verRestore(id,v,btn){
   }).catch(function(e){ if(_vh){_vh.busy=false; btn.disabled=false;} alert('Não foi possível restaurar agora. Nada foi alterado.'); });
 }
 
-function _mergeOpts(){var a=document.getElementById('mg-avoid'); return {avoid:!!(a&&a.checked)};}
+function _mergeOpts(){return {avoid:true};}   // chaves novas que cairiam em cima de outra sobem até a primeira faixa livre; as da base nunca mudam
 function _mergeIds(){return _mg?[_mg.base].concat(Object.keys(_mg.sel)):[];}
 function _mergeParts(ids){return ids.map(_mergeSource).filter(Boolean).map(function(p){return {name:p.name,marks:p.marks,brackets:p.brackets,filters:p.filters};});}
 function _mergeRefresh(){
@@ -5540,7 +5538,7 @@ function _mergeRefresh(){
   var s=mergeTimelines(parts,_mergeOpts()).stats;
   var add=[]; if(s.addYr)add.push(s.addYr+(s.addYr===1?' ano':' anos')); if(s.addEv)add.push(s.addEv+(s.addEv===1?' evento':' eventos')); if(s.addBr)add.push(s.addBr+(s.addBr===1?' chave':' chaves')); if(s.addFlt)add.push(s.addFlt+(s.addFlt===1?' filtro':' filtros'));
   var t=add.length?'Será acrescentado ao projeto base: '+add.join(', ')+'.':'Não há nada novo para acrescentar: tudo já existe no projeto base.';
-  t+=' O que já existe fica como está (alturas, cores, descrições e filtros do projeto base não mudam).';
+  t+=' O que já existe fica como está (alturas, cores, descrições e filtros do projeto base não mudam).'+(s.moved?' '+s.moved+(s.moved===1?' chave nova sobe':' chaves novas sobem')+' de altura só para não ficar em cima de outra.':'');
   if(s.dupEv||s.dupBr)t+=' Ignorados por já existirem: '+s.dupEv+' eventos, '+s.dupBr+' chaves.';
   sum.textContent=t;
 }
