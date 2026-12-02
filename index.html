@@ -5393,7 +5393,7 @@ function mergeTimelines(parts,opts){
       if(!nb.id||usedId[nb.id])nb.id=newId(usedId);   // faixa (altura) e demais propriedades ficam como estavam
       if(opts.avoid){   // opcional: se duas chaves caem na mesma altura e período, a que entra sobe até a primeira faixa livre
         var ln=Math.max(0,parseInt(nb.lane,10)||0), a=Math.min(nb.from,nb.to), z=Math.max(nb.from,nb.to);
-        var free=function(l){return !out.brackets.some(function(o){return o.side===nb.side&&(o.lane||0)===l&&Math.min(o.from,o.to)<=z&&a<=Math.max(o.from,o.to);});};
+        var free=function(l){return !out.brackets.some(function(o){return o.side===nb.side&&(o.lane||0)===l&&Math.min(o.from,o.to)<z&&a<Math.max(o.from,o.to);});};   // só sobreposição real: chaves que apenas se encostam (fim de uma = início da outra) seguem na mesma altura
         var g=0; while(!free(ln)&&g++<40)ln++;
         if(ln!==(nb.lane||0)){nb.lane=ln; st.moved++;}
       }
